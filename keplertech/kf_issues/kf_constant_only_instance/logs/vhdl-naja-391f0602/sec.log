@@ -1,0 +1,22 @@
+[2026-10-24 23:57:58.374] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2223] KEPLER FORMAL: Run.
+[2026-10-24 23:57:58.374] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2256] Input format: VHDL
+[2026-10-24 23:57:58.374] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2263] Run log: miter_log_0.txt
+[2026-10-24 23:57:58.374] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:732] Netlist 1: top.vhdl
+[2026-10-24 23:57:58.374] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:732] Netlist 2: top.vhdl
+[2026-10-24 23:57:58.374] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2465] Solver: KISSAT
+[2026-10-24 23:57:58.374] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2466] Verification: sec
+[2026-10-24 23:57:58.375] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2468] SEC max_k: 32
+[2026-10-24 23:57:58.375] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2469] SEC engine: pdr
+[2026-10-24 23:57:58.375] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2470] SEC encoding: dual_rail_steady
+[2026-10-24 23:57:58.375] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2474] SEC internal relations: learn=true allow_x_equality=true binary_relation_round=true
+[2026-10-24 23:57:58.375] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2485] Compact mode: disabled
+[2026-10-24 23:57:58.375] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2486] Skipped PO reports: enabled
+[2026-10-24 23:57:58.375] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2487] SEC latch abstraction: enabled
+[2026-10-24 23:57:58.375] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2488] SEC data-enabled latch model: enabled
+[2026-10-24 23:57:58.378] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:3158] Parsing vhdl file(s) for design 1
+[2026-10-24 23:57:58.387] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:3219] Found top design: top
+[2026-10-24 23:57:58.387] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:3297] Parsing vhdl file(s) for design 2
+[2026-10-24 23:57:58.388] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:3347] Found top design: top
+[2026-10-24 23:57:58.398] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2538] SEC checked-output coverage: 100.00% (8/8 covered/existing outputs).
+[2026-10-24 23:57:58.398] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2609] No binary-defined difference was found. SEC proved equivalence under the dual-rail steady-state abstraction at k = 0.
+exit=0

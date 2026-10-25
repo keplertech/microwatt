@@ -1,0 +1,22 @@
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2228] KEPLER FORMAL: Run.
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2261] Input format: VHDL
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2268] Run log: miter_log_0.txt
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:744] Netlist 1: cache_ram.vhdl, top.vhdl
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:744] Netlist 2: cache_ram.vhdl, top.vhdl
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2470] Solver: KISSAT
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2471] Verification: sec
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2473] SEC max_k: 32
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2474] SEC engine: pdr
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2475] SEC encoding: dual_rail_steady
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2479] SEC internal relations: learn=true allow_x_equality=true binary_relation_round=true
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2490] Compact mode: disabled
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2491] Skipped PO reports: disabled
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2492] SEC latch abstraction: enabled
+[2026-10-24 21:09:18.491] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:2493] SEC data-enabled latch model: enabled
+[2026-10-24 21:09:18.493] [kepler_formal_main_logger] [info] [KeplerFormal.cpp:3163] Parsing vhdl file(s) for design 1
+2026-10-24 21:09:18,494 [naja] [warning] Only the first occurrence of each VHDL warning code is emitted on the console; diagnostics reporting is console-only
+2026-10-24 21:09:18,495 [naja] [warning] cache_ram.vhdl:33:5: warning [ignored-attribute]: attribute 'ram_style' ignored for synthesis; mapping hints are not applied
+2026-10-24 21:09:18,495 [naja] [warning] cache_ram.vhdl:48:21: warning [ignored-report]: report ignored for synthesis; message and severity are not evaluated
+2026-10-24 21:09:18,495 [naja] [warning] cache_ram.vhdl:57:21: warning [ignored-assertion]: assertion ignored for synthesis; condition, report, and severity are not evaluated
+2026-10-24 21:09:18,496 [naja] [critical] Netlist loading failed: VHDL constructor: null or oversized hardware array in 'cache_ram.vhdl' at line 30, column 5
+exit=1

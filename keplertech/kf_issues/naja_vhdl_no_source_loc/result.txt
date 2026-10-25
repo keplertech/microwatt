@@ -1,0 +1,4 @@
+systemverilog #0     and_2            -> reg.sv:2
+systemverilog #1     naja_dff         -> reg.sv:2
+vhdl          #0     and_2            -> No source range known for this object.
+vhdl          #1     naja_dff         -> No source range known for this object.

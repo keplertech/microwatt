@@ -1,0 +1,5 @@
+build/
+results/
+__pycache__/
+*_diagnostics.log
+.DS_Store
