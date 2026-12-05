@@ -3,3 +3,5 @@ results/
 __pycache__/
 *_diagnostics.log
 .DS_Store
+boundary_terms.txt
+skipped_*_pos.txt

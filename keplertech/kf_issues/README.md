@@ -1,14 +1,14 @@
-# Tool limitations found on Microwatt
+# Open tool limitations found on Microwatt
 
-Feedback for the naja / naja-scope / kepler-formal sources. One line per finding; details and a
-self-contained reproducer in the linked directory where there is one.
+Feedback for the naja / naja-scope / kepler-formal / naja-schematic sources, as of 2026-12-05 with
+najaeda 0.8.5, naja-scope 0.3.0, naja-schematic 0.4.0 and kepler-formal 1.0.0 (PyPI). Only
+limitations that are still open are listed.
 
-| # | Component | Finding | Status | Repro |
-|---|---|---|---|---|
-| 1 | kepler-formal 0.5.0 | `-vhdl` loads one file per `constructFile` call: needs dependency-ordered files, and an entity whose generics all have defaults (`cache_ram`) is elaborated with the defaults, not the parent's actuals → "null or oversized hardware array". Blocks Microwatt entirely. | Reported: [kepler-formal#291](https://github.com/keplertech/kepler-formal/issues/291); fix tested locally (`constructFiles`) | [`kf_vhdl_per_file_load/`](kf_vhdl_per_file_load/REPRO.md) |
-| 2 | kepler-formal 0.5.0 | Bundled naja `538d3f72` predates naja's Microwatt work (`f2285602`, #492). With fix 1 alone it is untested on the full core; we rebuilt on naja main. | Open: bump `thirdparty/naja` | (see #1 logs) |
-| 3 | naja VHDL frontend | No source locations are recorded for VHDL cells/nets, so naja-scope `get_source` returns "No source range known" on every Microwatt cell. | Open | [`naja_vhdl_no_source_loc/`](naja_vhdl_no_source_loc/REPRO.md) |
-| 4 | naja VHDL frontend | A process variable read before assignment (upstream `dcache.vhdl:1094`, `nc`) is rejected: "variable read before definite assignment". Clear diagnostic, and arguably right (see main README); noted so the behaviour is documented. | By design (to confirm with naja) | `naja_load.py upstream` |
-| 5 | naja regress/vhdl (docs) | README asks for GHDL with the LLVM/GCC backend; on macOS the Homebrew `ghdl` cask is disabled (Gatekeeper, since 2026-09-01) and Homebrew has no GNAT to build it, so the install path is unclear. | Open | — |
-| 6 | naja VHDL frontend + DNL | A VHDL entity whose outputs are only constants has no instances (output net typed `Assign1`); DNL treats it as a leaf, so kepler-formal reports it opaque. Microwatt `nonrandom.vhdl` → 203/276 core outputs skipped. SV builds `assign` cells and is fine. | **Fixed** in naja `391f0602` (#495): repro 8/8, core self-check 276/276 |  [`kf_constant_only_instance/`](kf_constant_only_instance/REPRO.md) |
-| 7 | kepler-formal 0.5.0 | On naja `391f0602`, SEC of upstream `6081646` (loadstore1 debug fix) against its parent gives no result after 44 min (no proof, no counterexample, nothing logged after loading), while each self-check proves in ~200 s. | Open (no reproducer yet) | `regress_demo.sh 6081646` |
+| # | Component | Finding | Repro |
+|---|---|---|---|
+| 1 | kepler-formal 1.0.0 (pip) | Pins `najaeda==0.7.33` and checks it at import (`ImportError: Kepler Formal was built against NajaEDA with getVersion() = 0.7.33`); kepler-formal main (`3f1648b`) still pins it. naja-scope 0.3.0 needs `najaeda>=0.8.5` and naja-schematic 0.4.0 needs `>=0.8.3`, so the four tools cannot share one environment: pip reports `ResolutionImpossible`. | `pip install najaeda==0.8.5 naja-scope==0.3.0 kepler-formal==1.0.0` |
+| 2 | najaeda 0.7.33 (so kepler-formal 1.0.0) | Cannot load Microwatt HEAD: `signal initializer is neither registered nor provably redundant` at `core_debug.vhdl:10:1`. That location is the entity, not the offending signal. The cause is the DMI counters added by upstream 0a93a05. najaeda 0.8.5 loads HEAD. With #1, the released kepler-formal cannot check current Microwatt. | `build/venv-kf/bin/python run_sec.py self_head build/src/<HEAD> build/src/<HEAD>` |
+| 3 | naja primitives (SV and VHDL) | Gate primitives (`and_2`, `or_2`, ...) have unnamed terminals, so their pins cannot be addressed: naja-scope `kind="term"` paths, naja-schematic `render --net/--trace INST:TERM`, and `diagnosis_response` `net` items all need a terminal name. The `req_nc` gate in dcache can be drawn as a box, but its cone cannot be traced from its output. | [`naja_prim_unnamed_terms/`](naja_prim_unnamed_terms/REPRO.md) |
+| 4 | kepler-formal 1.0.0 | SEC of `e900a4f` against a najaeda-edited copy with a one-bit bug gives no verdict in 30 min. The bug (`inject_bug.py`) makes `req_nc` ignore the TLB `nocache` bit. The self-check proves 276/276 in ~4 min. `verify_designs` has no time limit and writes `log_file` only when it ends, so a stopped run leaves no trace of progress or partial coverage. The bug needs a cache-inhibited TLB entry to show, so the counterexample is probably deep. | `RUNS=injected ./sec_e900a4f.sh` |
+| 5 | kepler-formal 1.0.0 | The Python API writes `boundary_terms.txt` and `skipped_*_pos.txt` to the current directory, not next to `log_file`, and nothing in the result points to them. Successive runs in one directory overwrite each other's reports. `run_sec.py` works around it by changing into its output directory. | any `verify_designs` call |
+| 6 | naja regress/vhdl (docs) | Co-simulation against GHDL needs GHDL with the LLVM/GCC backend. On macOS the Homebrew `ghdl` cask is disabled (Gatekeeper, since 2026-09-01) and there is no GNAT to build it, so the elaboration cannot be checked by simulation here. | `brew info ghdl` |

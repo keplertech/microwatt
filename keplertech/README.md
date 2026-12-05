@@ -1,144 +1,122 @@
 # Microwatt with the naja tools
 
-Three open-source tools from the [naja](https://github.com/najaeda/naja) ecosystem, run on the Microwatt
-`core` (this repository at `f341bed3`, VHDL):
+Status on 2026-12-05 of four open-source tools from the [naja](https://github.com/najaeda/naja)
+ecosystem on the Microwatt `core` (VHDL), at Microwatt `590057a` (upstream `0a93a05`). All four are
+installed from PyPI.
 
 * **[najaeda](https://github.com/najaeda/naja)**: a Python netlist API with a VHDL frontend. It turns
   the Microwatt RTL into a netlist you can query, edit and dump.
 * **[naja-scope](https://github.com/keplertech/naja-scope)**: lets you, or an AI assistant, ask
-  questions of the elaborated design: what drives this signal, what is in this cone.
+  questions of the elaborated design: what drives this signal, what is in this cone, which RTL line.
 * **[kepler-formal](https://github.com/keplertech/kepler-formal)**: an equivalence checker. Sequential
   equivalence checking (SEC) proves that two versions of a design have the same outputs.
+* **[naja-schematic](https://github.com/keplertech/naja-schematic)**: draws part of the netlist
+  (SVG, or a browser viewer) and overlays diagnoses on it.
 
-## Tool versions
+## Status at a glance
 
-* naja `391f0602` (main, with "constant port drivers in VHDL", #495), which provides najaeda 0.7.31.
-* kepler-formal `a669e56` (0.5.0) with `thirdparty/naja` at `391f0602`, plus a **local patch**
-  ([`kepler-formal-constructFiles.patch`](kf_issues/kf_vhdl_per_file_load/kepler-formal-constructFiles.patch)):
-  without it kepler-formal 0.5.0 cannot load the core ([kepler-formal#291](https://github.com/keplertech/kepler-formal/issues/291)).
-* naja-scope 0.1.20 (`e4517b9`).
+| Tool | Version | On Microwatt HEAD |
+|---|---|---|
+| najaeda | 0.8.5 | **Works.** Elaborates the core unpatched: 103,739 leaf cells, 0 errors, 7–11 s, under 350 MB |
+| naja-scope | 0.3.0 | **Works.** Drivers, cones, and cell → VHDL file:line |
+| naja-schematic | 0.4.0 | **Works, with a gap.** SVG drawing and diagnosis overlay; gate pins cannot be targeted ([#3](kf_issues/README.md)) |
+| kepler-formal | 1.0.0 | **Cannot load HEAD.** It is tied to najaeda 0.7.33, which rejects `core_debug.vhdl` ([#1, #2](kf_issues/README.md)). On `e900a4f`, the newest commit 0.7.33 loads, the self-check proves 276/276. An injected bug gets no verdict in 30 min ([#4](kf_issues/README.md)) |
 
-## What is compared
-
-Each kepler-formal SEC run compares two versions of the design, `design1` against `design2`:
-
-* **self-check**: the same sources on both sides. It must prove; it shows the tools handle the whole core.
-* **regression**: an upstream commit (`after`) against its parent commit (`before`), the tree just before it.
-
-**Upstream and patched sources.** Upstream Microwatt does not elaborate in naja (see Notes), so every
-result below, except the "upstream elaboration" line, uses the **patched** sources: upstream plus
-the one-line move in [`patches/dcache-nc-order.patch`](patches/dcache-nc-order.patch) (`nc` assigned
-before it is read in `dcache.vhdl`). In a regression run both `before` and `after` get the same patch,
-so the only difference between them is the upstream commit. The repository checkout is never
-modified; sources are exported into `build/src/`.
+No Microwatt bug is open from this evaluation. Open tool limitations, with reproducers, are listed in
+[`kf_issues/`](kf_issues/README.md).
 
 Configuration: `core` with the generics `core_tb`/`soc` pass (`naja_configured.vhdl`), `SIM=false`,
-FPU and BTC on, 64-line 2-way caches. 35 VHDL files (`core_files.txt`).
+FPU and BTC on, 64-line 2-way caches, `HAS_DMI_COUNTERS` at its default (`false`). 35 VHDL files
+(`core_files.txt`). Machine: Apple M1, 8 cores, 16 GB; times are wall-clock, one job at a time.
 
-## Results
+## najaeda: elaboration
 
-Apple M1, 8 cores, 16 GB. Times are wall-clock, one job at a time.
-
-| | Result |
-|---|---|
-| najaeda elaboration, **upstream** | rejected: `variable read before definite assignment: nc` (`dcache.vhdl:1094`) |
-| najaeda elaboration, patched | 103,858 leaf cells, 0 errors, 14.3 s, 531 MB |
-| kepler-formal self-check SEC, patched | **276/276 outputs proved**, 0 skipped, 203 s, 5.1 GB RSS (12 GB peak footprint) |
-
-## A regression flow for Microwatt
-
-1. **Elaborate** with najaeda (`naja_load.py`).
-2. **Check the elaboration** by co-simulation against GHDL (naja's `regress/vhdl`). **Not done**: GHDL
-   is not installed here (see Notes).
-3. **Prove** with kepler-formal (`regress_demo.sh <commit>`): `before` against `before` and `after`
-   against `after` (controls, must prove), then `before` against `after`.
-4. **Explain** a difference with naja-scope: drivers, cones, and RTL file:line (not yet for VHDL).
-
-Upstream commit `6081646` (loadstore1: fix reading PIDR/PTCR via the debug interface, `dmi_dout`)
-against its parent `efd0571` (merge of PR #461), patched sources on both sides:
-
-| design1 | design2 | Result |
+| Sources | najaeda 0.8.5 | najaeda 0.7.33 (kepler-formal's) |
 |---|---|---|
-| `efd0571` (before) | `efd0571` (before) | 276/276 proved, 203 s |
-| `6081646` (after) | `6081646` (after) | 276/276 proved, 192 s |
-| `efd0571` (before) | `6081646` (after) | **no result after 44 min** (no proof, no counterexample), stopped by hand |
+| HEAD `590057a` | **103,739 leaf cells, 0 errors** | rejected: `signal initializer is neither registered nor provably redundant`, `core_debug.vhdl:10` |
+| `e900a4f` | loads | loads |
 
-**No regression has been detected yet.** Two more bug-fix commits are scripted but not run:
-`41e341f` (icache: clear fetch-failed flag on flush) and `84eebf5` (execute1: SRR0 set 4 too high).
+Diagnostics on HEAD are informational: 93 ignored assertions, 74 ignored `report` statements and 20
+ignored attributes, all simulation-only (`results/elab/590057a/diagnostics.log`).
 
-### naja-scope example
+## naja-scope
 
-```sh
-cd <naja-scope>/src && PYTHONPATH=.:$PYTHONPATH python3.14 <keplertech>/scope_example.py <keplertech>
-```
+`scope_example.py` on HEAD (`results/scope_example.txt`):
 
 ```
-drivers of naja_configured.dut.dcache_0.req_nc
-  naja_configured.dut.dcache_0.#2129 or_2 src: -
-  get_source: {"error": "No source range known for this object.", ...}
-fanin cone: {"internal": 103, "flop": 4, "root": 1}
-fanin flops: 4
-  naja_configured.dut.dcache_0.#584 r0_dff__w154
-  naja_configured.dut.dcache_0.#598 tlb_pte_way_dff__w128
-  naja_configured.dut.dcache_0.#600 tlb_tag_way_dff__w96
-  naja_configured.dut.dcache_0.#601 tlb_valid_way_dff__w2
+resolve dut/dcache_0/req_nc  -> net, dcache.vhdl:435 (declaration), assigned in dcache.vhdl:935-1171
+drivers: dut/dcache_0/#2139 or_2  src dcache.vhdl:1093
+fanin counts: {"internal": 395, "flop": 144, "root": 1}
+fanin flops: r0_dff__w154, tlb_valid_way_dff__w2, dtlb_ptes_mem, dtlb_tags_mem
 ```
 
-`req_nc` is the OR of `r0.req.nc` and the TLB's `nocache` attribute, fed by the `r0` and TLB registers,
-which matches `dcache.vhdl`. The cell cannot be mapped to its VHDL line: naja records no source
-locations for VHDL ([`kf_issues/` #3](kf_issues/README.md)).
+`dcache.vhdl:1093` is `nc := r0.req.nc or perm_attr.nocache;`. The fan-in stops at the `r0` request
+register and the TLB state, as the RTL says.
 
-## Notes
+## kepler-formal: sequential equivalence
 
-* **What "proved" means:** SEC (default dual-rail mode) proves the two designs never differ on an output
-  whose value is defined (0 or 1) in both. Registers without a reset start as X.
-* **The `nc` patch.** Upstream `dcache.vhdl` (since `9645ab6`) reads the process variable `nc` at line
-  1094 before assigning it at line 1112; in VHDL simulation that read returns the value from the
-  previous process run. naja rejects it. Whether simulation and synthesis really disagree on upstream
-  has **not** been shown (needs GHDL).
-* **No co-simulation yet**, so the elaboration itself is not independently checked. On macOS the
-  Homebrew `ghdl` cask is disabled and there is no GNAT to build it.
-* **Memory:** a SEC run peaks at 12 GB, close to this 16 GB machine.
-* Every limitation found is logged, with reproducers, in [`kf_issues/`](kf_issues/README.md).
+kepler-formal 1.0.0 is a Python API. It compares two live najaeda designs in one process, with no
+CLI (`run_sec.py`). Settings are the defaults: PDR engine, dual-rail encoding, `max_k` 32.
+
+| design1 | design2 | Result | SEC time | Peak footprint (RSS) |
+|---|---|---|---|---|
+| `e900a4f` | `e900a4f` (self-check) | **equivalent, 276/276 outputs proved**, 0 skipped | 237 s | 12.1 GB (4.6 GB) |
+| `e900a4f` | `e900a4f` + injected bug (najaeda edit) | **no verdict after 30 min** (no counterexample, no proof) | >1800 s | |
+
+SEC (dual-rail mode) proves the two designs never differ on an output whose value is defined (0 or 1)
+in both. Registers without a reset start as X. A run peaks at about 12 GB, close to this 16 GB machine.
+
+## The four tools together: an injected bug (not caught yet)
+
+The flow a regression check would follow, on a known bug (`inject_bug.py`):
+
+1. **naja-scope** finds the target: the `or_2` gate driving `req_nc` (see above).
+2. **najaeda** edits a second copy of the elaborated core. The gate input fed by `perm_attr.nocache`
+   is reconnected to constant 0, so cache-inhibited pages are cached. The script resolves the gate
+   through the net and fails, editing nothing, if the target is missing or ambiguous.
+3. **kepler-formal** compares the original and edited cores. It does **not** reach a verdict in
+   30 minutes (#4). A no-verdict result is not a pass. The bug only shows once the TLB holds a
+   cache-inhibited entry, so the counterexample is probably many cycles deep. Next to try: a
+   shallower bug, and the other SEC engines (`k_induction`, `imc`).
+4. **naja-schematic** shows the result. `schematic_diagnosis.py` turns the SEC result into
+   `diagnosis_response` items. Each item is resolved by naja-scope on the viewer's design;
+   unresolved names go to `unresolved.txt`, not into the payload. It also draws the gate and
+   `dcache_0` (`results/schematic/e900a4f_injected/`). With no verdict there is no failing output to
+   mark, so the diagnosis is one `warning` on `dut/dcache_0`. It passes the schema check, but it
+   has not been checked in a browser. The gate drawing is a bare box, because its pins are unnamed
+   (#3).
 
 ## Reproducing
 
-The tools listed under Tool versions, built from source (Release, C++20, Python 3.14 for the
-najaeda module):
-
 ```sh
-# naja
-git -C <naja> checkout 391f0602 && git -C <naja> submodule update --init --recursive
-cmake -S <naja> -B <naja-build> -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE=$(which python3.14)
-cmake --build <naja-build> -j8
-
-# kepler-formal
-git -C <kf> checkout a669e56 && git -C <kf> apply <keplertech>/kf_issues/kf_vhdl_per_file_load/kepler-formal-constructFiles.patch
-git -C <kf>/thirdparty/naja checkout 391f0602 && git -C <kf>/thirdparty/naja submodule update --init --recursive
-cmake -S <kf> -B <kf>/build -DCMAKE_BUILD_TYPE=Release && cmake --build <kf>/build -j8
-
-# environment
-export PYTHONPATH=<naja-build>/src/nl/python/naja_wrapping:<naja>/src/najaeda:<naja>/regress/vhdl
-export KF=<kf>/build/src/bin/kepler-formal
-
 cd keplertech
-./prepare_sources.sh                  # build/src/{upstream,patched} from HEAD
-python3.14 naja_load.py upstream      # expected: rejected on nc
-python3.14 naja_load.py patched       # results/elab/patched/
-./run_sec.sh self build/src/patched build/src/patched    # self-check SEC, results/kf/self/
-./regress_demo.sh 6081646             # 3 SEC runs, results/kf/6081646_*/
+python3.14 -m venv build/venv    && build/venv/bin/pip install najaeda==0.8.5 naja-scope==0.3.0 naja-schematic==0.4.0
+python3.14 -m venv build/venv-kf && build/venv-kf/bin/pip install kepler-formal==1.0.0   # pulls najaeda 0.7.33
+
+./prepare_sources.sh                                   # HEAD -> build/src/<short hash>
+build/venv/bin/python naja_load.py                     # results/elab/<short hash>/
+build/venv/bin/python scope_example.py                 # naja-scope example
+caffeinate -i ./sec_e900a4f.sh                         # 2 SEC runs, results/kf/e900a4f_*/
+build/venv/bin/python schematic_diagnosis.py e900a4f_injected build/src/e900a4f
+
+# interactive viewer with the diagnosis (opens a browser page)
+build/venv/bin/naja-schematic --vhdl $(sed 's|^|build/src/e900a4f/|' core_files.txt) \
+    naja_configured.vhdl --top naja_configured \
+    --diagnosis results/schematic/e900a4f_injected/diagnosis.json --open
 ```
 
-Run one SEC at a time (each needs up to 12 GB), and keep the machine awake (`caffeinate -i` on macOS).
+Two environments are needed because of [#1](kf_issues/README.md). Run one SEC at a time.
 
 | Path | Content |
 |---|---|
-| `patches/dcache-nc-order.patch` | the only source change: `nc` assigned before it is read |
-| `prepare_sources.sh [rev] [name]` | exports `rev` into `build/src/[name/]upstream` and `.../patched` |
-| `core_files.txt`, `naja_configured.vhdl` | the 35 core files in dependency order; the configured top |
-| `naja_load.py` | najaeda elaboration, writes summary, hierarchy, diagnostics and Verilog to `results/elab/` |
-| `run_sec.sh`, `regress_demo.sh` | kepler-formal SEC wrapper and the before/after demo, results in `results/kf/` |
-| `scope_example.py` | the naja-scope example above |
-| `kf_issues/` | tool limitations, one reproducer per directory |
+| `prepare_sources.sh [rev] [name]` | exports `rev` into `build/src/<name>` (default: short hash) |
+| `core_files.txt`, `naja_configured.vhdl` | the 35 core files; the configured top |
+| `naja_load.py` | najaeda elaboration: summary, hierarchy, diagnostics, Verilog and naja_if in `results/elab/` |
+| `scope_example.py` | the naja-scope example |
+| `run_sec.py` | kepler-formal SEC of two source trees, or of one tree against a najaeda-edited copy (`--candidate`) |
+| `sec_e900a4f.sh` | the two SEC runs above |
+| `inject_bug.py` | the najaeda edit for the injected-bug run |
+| `schematic_diagnosis.py` | SEC result → naja-schematic diagnosis + SVG drawings |
+| `kf_issues/` | open tool limitations, with reproducers |
 
 `build/` and `results/` are generated and not tracked.

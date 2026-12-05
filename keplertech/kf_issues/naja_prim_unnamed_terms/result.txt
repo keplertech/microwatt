@@ -1,0 +1,4 @@
+systemverilog #0 and_2 terminal names: ['', '']
+systemverilog   resolve(term): element 2 '?' not found under ['reg_sv', '#0']
+vhdl          #0 and_2 terminal names: ['', '']
+vhdl            resolve(term): element 2 '?' not found under ['reg', '#0']

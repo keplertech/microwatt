@@ -1,45 +1,42 @@
 """Elaborate the Microwatt `core` entity with najaeda and dump a summary.
 
-The core is elaborated in hardware mode (SIM=false) with the generics passed by
-core_tb/soc, reusing the constants and the configuration wrapper of naja's
-regress/vhdl/microwatt_core_smoke.py.
+The core is elaborated through naja_configured.vhdl: `core` in hardware mode
+(SIM=false) with the generics passed by core_tb/soc. Only najaeda (pip) is needed.
 
-Run with najaeda and naja's regress/vhdl on PYTHONPATH:
-  python3 naja_load.py <upstream|patched> [run-name]
+Usage: python naja_load.py [src-dir] [run-name]
+  src-dir   default build/src/<short HEAD hash> (see prepare_sources.sh)
+  run-name  default: last component of src-dir
 Writes results/elab/<run-name>/.
 """
 import collections
 import json
+import subprocess
 import os
+import resource
 import sys
 import time
 
 from najaeda import netlist, __version__, git_hash
-import microwatt_cosim as bridge
-from microwatt_core_smoke import CORE, PORTS, VALUES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VARIANT = sys.argv[1] if len(sys.argv) > 1 else "patched"
-RUN = sys.argv[2] if len(sys.argv) > 2 else VARIANT
-SRC = os.path.join(HERE, "build", "src", VARIANT)
+SRC = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "build/src", subprocess.check_output(["git", "-C", HERE, "rev-parse", "--short=7", "HEAD"], text=True).strip()))
+RUN = sys.argv[2] if len(sys.argv) > 2 else os.path.basename(SRC)
 OUT = os.path.join(HERE, "results", "elab", RUN)
 os.makedirs(OUT, exist_ok=True)
 
-# Same configuration wrapper as the smoke test: entity naja_configured with the
-# core ports, instantiating core with the SoC generics and SIM=false.
-with open(os.path.join(SRC, "core.vhdl")) as f:
-    original = f.read()
-configured = os.path.join(OUT, "configured.vhdl")
-with open(configured, "w") as f:
-    f.write(bridge.configured_dut("core", PORTS, original, {**VALUES, "SIM": "false"}))
-files = [os.path.join(SRC, n + ".vhdl") for n in CORE] + [configured]
-with open(os.path.join(OUT, "files.txt"), "w") as f:
-    f.write("\n".join(os.path.relpath(p, HERE) for p in files) + "\n")
+files = [os.path.join(SRC, l.strip()) for l in open(os.path.join(HERE, "core_files.txt")) if l.strip()]
+files.append(os.path.join(HERE, "naja_configured.vhdl"))
 
-print(f"najaeda {__version__} ({git_hash()}) variant={VARIANT}")
+print(f"najaeda {__version__} ({git_hash()}) src={SRC}")
 t0 = time.time()
-top = netlist.load_vhdl(files, top="naja_configured",
-                        diagnostics_report_path=os.path.join(OUT, "diagnostics.log"))
+try:
+    top = netlist.load_vhdl(files, top="naja_configured",
+                            diagnostics_report_path=os.path.join(OUT, "diagnostics.log"))
+except Exception as e:  # report a rejected design as a result, not a crash
+    with open(os.path.join(OUT, "summary.json"), "w") as f:
+        json.dump({"najaeda_version": __version__, "src": SRC, "error": str(e)}, f, indent=2)
+    print(f"REJECTED after {time.time() - t0:.2f}s: {e}")
+    sys.exit(1)
 load_s = time.time() - t0
 print(f"Loaded '{top.get_name()}' in {load_s:.2f}s")
 
@@ -64,9 +61,9 @@ terms = [(t.get_name(), str(t.get_direction()), t.get_width()) for t in top.get_
 summary = {
     "najaeda_version": __version__,
     "najaeda_git_hash": git_hash(),
-    "variant": VARIANT,
-    "generics": {**VALUES, "SIM": "false"},
+    "src": os.path.relpath(SRC, HERE),
     "load_seconds": round(load_s, 2),
+    "max_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // (1 << 20),
     "hierarchy_depth": depth_max,
     "num_top_terms": len(terms),
     "num_top_term_bits": sum(w for _, _, w in terms),
@@ -78,7 +75,7 @@ with open(os.path.join(OUT, "summary.json"), "w") as f:
     json.dump(summary, f, indent=2)
 with open(os.path.join(OUT, "hierarchy.txt"), "w") as f:
     f.write("\n".join(hier) + "\n")
-print(json.dumps({k: v for k, v in summary.items() if k != "generics"}, indent=2))
+print(json.dumps({k: v for k, v in summary.items() if k != "leaf_primitives"}, indent=2))
 
 t0 = time.time()
 top.dump_verilog(os.path.join(OUT, "core.naja.v"))
