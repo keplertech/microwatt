@@ -1,0 +1,60 @@
+versions      najaeda 0.8.5, naja-scope 0.3.1, naja-schematic 0.5.0
+systemverilog and_2 instance id 0 (name ''); terms: output id 0 SNLScalarTerm name '', input id 1 SNLBusTerm[1:0] name ''
+systemverilog input bits -> nets: {0: 'b', 1: 'a'}
+systemverilog out_path ['reg_sv', '#0', '#0'], in_path ['reg_sv', '#0', '#1'] (+ bit)
+systemverilog   ok   resolve output by final term-id segment
+systemverilog   ok   resolve input bus bit 1 by term id + bit
+systemverilog   ok   unnamed bus without bit is refused -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+systemverilog   ok   unnamed bus without bit refused by get_drivers -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+systemverilog   ok   unknown term id #8 -> ResolveError: element 2 '#8' not found under ['reg_sv', '#0']; did you mean '#1', '#0'?
+systemverilog   ok   unknown instance id -> ResolveError: element 1 '#8' not found under ['reg_sv']; did you mean '#6', '#5', '#4', '#1', '#0'?
+systemverilog   ok   dff D is driven by the gate output pin
+systemverilog   ok   get_drivers on returned pin_path gives the same pin
+systemverilog   ok   top port 'a' loads gate input with pin_path + pin_bit 1
+systemverilog   ok   walk back from that pin reaches top port 'a'
+systemverilog   ok   input bit 0 driven by top port 'b'
+systemverilog   ok   input bit 1 driven by top port 'a'
+systemverilog   ok   fan-in cone of the output pin stops at both input ports
+systemverilog   ok   open_schematic on the gate
+systemverilog   ok   show_schematic_net trace on output pin
+systemverilog   ok   show_schematic_net on input bit 1
+systemverilog   ok   show_schematic_net on unnamed bus without bit -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+systemverilog   ok   export_schematic SVG (gate + output trace + input bit 1 net)
+systemverilog   ok   export_schematic net on unnamed bus without bit -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+systemverilog   ok   annotate_schematic: 2 items pushed
+systemverilog   ok   output annotation carries term_id, no bit, no terminal name
+systemverilog   ok   input annotation carries term_id and bit 1
+systemverilog   ok   annotation on unnamed bus without bit -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+systemverilog   ok   CLI render --trace output pin + --net input bit 1 by term_id
+systemverilog   ok   CLI refuses unnamed bus without bit, writes nothing -> --net {"id_path": [0], "term_id": 1}: {"id_path": [0], "term_id": 1}: <pin #1> is a bus [1:0]: give one bit
+systemverilog   ok   CLI refuses unknown term id 8, writes nothing -> --net {"id_path": [0], "term_id": 8}: {"id_path": [0], "term_id": 8}: no term with id 8 on and_2
+vhdl          and_2 instance id 0 (name ''); terms: output id 0 SNLScalarTerm name '', input id 1 SNLBusTerm[1:0] name ''
+vhdl          input bits -> nets: {0: 'b', 1: 'a'}
+vhdl          out_path ['reg', '#0', '#0'], in_path ['reg', '#0', '#1'] (+ bit)
+vhdl            ok   resolve output by final term-id segment
+vhdl            ok   resolve input bus bit 1 by term id + bit
+vhdl            ok   unnamed bus without bit is refused -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+vhdl            ok   unnamed bus without bit refused by get_drivers -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+vhdl            ok   unknown term id #8 -> ResolveError: element 2 '#8' not found under ['reg', '#0']; did you mean '#1', '#0'?
+vhdl            ok   unknown instance id -> ResolveError: element 1 '#8' not found under ['reg']; did you mean '#5', '#4', '#1', '#0'?
+vhdl            ok   dff D is driven by the gate output pin
+vhdl            ok   get_drivers on returned pin_path gives the same pin
+vhdl            ok   top port 'a' loads gate input with pin_path + pin_bit 1
+vhdl            ok   walk back from that pin reaches top port 'a'
+vhdl            ok   input bit 0 driven by top port 'b'
+vhdl            ok   input bit 1 driven by top port 'a'
+vhdl            ok   fan-in cone of the output pin stops at both input ports
+vhdl            ok   open_schematic on the gate
+vhdl            ok   show_schematic_net trace on output pin
+vhdl            ok   show_schematic_net on input bit 1
+vhdl            ok   show_schematic_net on unnamed bus without bit -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+vhdl            ok   export_schematic SVG (gate + output trace + input bit 1 net)
+vhdl            ok   export_schematic net on unnamed bus without bit -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+vhdl            ok   annotate_schematic: 2 items pushed
+vhdl            ok   output annotation carries term_id, no bit, no terminal name
+vhdl            ok   input annotation carries term_id and bit 1
+vhdl            ok   annotation on unnamed bus without bit -> ScopeError: <pin #1> is an unnamed bus; select a bit with bit.
+vhdl            ok   CLI render --trace output pin + --net input bit 1 by term_id
+vhdl            ok   CLI refuses unnamed bus without bit, writes nothing -> --net {"id_path": [0], "term_id": 1}: {"id_path": [0], "term_id": 1}: <pin #1> is a bus [1:0]: give one bit
+vhdl            ok   CLI refuses unknown term id 8, writes nothing -> --net {"id_path": [0], "term_id": 8}: {"id_path": [0], "term_id": 8}: no term with id 8 on and_2
+summary       PASS
